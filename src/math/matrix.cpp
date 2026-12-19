@@ -1,173 +1,152 @@
 #include "astrosim/math/matrix.hpp"
-#include "astrosim/math/vector.hpp"
 
-#include <cstddef>
-#include <stdexcept>
+#include <cmath>
 #include <limits>
-#include <vector>
+#include <stdexcept>
 
-class Matrix {
-private:
-    std::size_t rows_;
-    std::size_t cols_;
-    std::vector<double> data_;
+namespace astrosim::math {
+namespace {
 
-public:
-    Matrix(std::size_t rows, std::size_t cols, double fill)
-        : rows_(rows), cols_(cols) {
+void require_finite(double value) {
+    if (!std::isfinite(value)) {
+        throw std::invalid_argument("Matrix input must be finite");
+    }
+}
 
-        if (rows == 0 || cols == 0) {
-            throw std::invalid_argument(
-                "Matrix dimensions must be greater than zero."
-            );
-        }
+double checked_result(double value) {
+    if (!std::isfinite(value)) {
+        throw std::overflow_error("Matrix arithmetic exceeded double range");
+    }
+    return value;
+}
 
-        if (rows > std::numeric_limits<std::size_t>::max() / cols) {
-            throw std::overflow_error("Matrix size is too large.");
-        }
+} 
 
-        data_.resize(rows * cols, fill);
+Matrix::Matrix(std::size_t rows, std::size_t columns, double fill)
+    : rows_(rows), columns_(columns), values() {
+    if (rows == 0 || columns == 0) {
+        throw std::invalid_argument("Matrix dimensions must be greater than zero");
+    }
+    if (rows > std::numeric_limits<std::size_t>::max() / columns) {
+        throw std::overflow_error("Matrix size is too large");
     }
 
-    static Matrix identity(std::size_t size) {
-        Matrix identity_matrix(size, size, 0.0);
+    require_finite(fill);
+    values.assign(rows * columns, fill);
+}
 
-        for (std::size_t i = 0; i < size; ++i) {
-            identity_matrix.data_[i * size + i] = 1.0;
-        }
+Matrix Matrix::identity(std::size_t size) {
+    Matrix result(size, size, 0.0);
+    for (std::size_t i = 0; i < size; ++i) {
+        result.values[i * size + i] = 1.0;
+    }
+    return result;
+}
 
-        return identity_matrix;
+std::size_t Matrix::rows() const {
+    return rows_;
+}
+
+std::size_t Matrix::columns() const {
+    return columns_;
+}
+
+double Matrix::at(std::size_t row, std::size_t column) const {
+    if (row >= rows_ || column >= columns_) {
+        throw std::out_of_range("Matrix index is out of range");
+    }
+    return values[row * columns_ + column];
+}
+
+void Matrix::set(std::size_t row, std::size_t column, double value) {
+    if (row >= rows_ || column >= columns_) {
+        throw std::out_of_range("Matrix index is out of range");
+    }
+    require_finite(value);
+    values[row * columns_ + column] = value;
+}
+
+Matrix Matrix::operator+(const Matrix& other) const {
+    if (rows_ != other.rows_ || columns_ != other.columns_) {
+        throw std::invalid_argument("Matrix dimensions must match");
     }
 
-    std::size_t rows() const {
-        return rows_;
+    Matrix result(rows_, columns_);
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        result.values[i] = checked_result(values[i] + other.values[i]);
+    }
+    return result;
+}
+
+Matrix Matrix::operator-(const Matrix& other) const {
+    if (rows_ != other.rows_ || columns_ != other.columns_) {
+        throw std::invalid_argument("Matrix dimensions must match");
     }
 
-    std::size_t cols() const {
-        return cols_;
+    Matrix result(rows_, columns_);
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        result.values[i] = checked_result(values[i] - other.values[i]);
+    }
+    return result;
+}
+
+Matrix Matrix::operator*(const Matrix& other) const {
+    if (columns_ != other.rows_) {
+        throw std::invalid_argument("Matrix dimensions must match for multiplication");
     }
 
-    double at(std::size_t r, std::size_t c) const {
-        if (r >= rows_ || c >= cols_) {
-            throw std::out_of_range(
-                "Matrix indices are out of range."
-            );
-        }
-
-        return data_[r * cols_ + c];
-    }
-
-    void set(std::size_t r, std::size_t c, double x) {
-        if (r >= rows_ || c >= cols_) {
-            throw std::out_of_range(
-                "Matrix indices are out of range."
-            );
-        }
-
-        data_[r * cols_ + c] = x;
-    }
-
-    Matrix operator+(const Matrix& other) const {
-        if (rows_ != other.rows_ || cols_ != other.cols_) {
-            throw std::invalid_argument("Matrix dimensions mismatch.");
-        }
-
-        Matrix result(rows_, cols_, 0.0);
-
-        for (std::size_t r = 0; r < rows_; ++r) {
-            for (std::size_t c = 0; c < cols_; ++c) {
-                result.data_[r * cols_ + c] =
-                    data_[r * cols_ + c] +
-                    other.data_[r * cols_ + c];
-            }
-        }
-
-        return result;
-    }
-
-    Matrix operator-(const Matrix& other) const {
-        if (rows_ != other.rows_ || cols_ != other.cols_) {
-            throw std::invalid_argument("Matrix dimensions mismatch.");
-        }
-
-        Matrix result(rows_, cols_, 0.0);
-
-        for (std::size_t r = 0; r < rows_; ++r) {
-            for (std::size_t c = 0; c < cols_; ++c) {
-                result.data_[r * cols_ + c] =
-                    data_[r * cols_ + c] -
-                    other.data_[r * cols_ + c];
-            }
-        }
-
-        return result;
-    }
-
-    Matrix operator*(const Matrix& other) const {
-        if (cols_ != other.rows_) {
-            throw std::invalid_argument("Matrix dimensions mismatch.");
-        }
-
-        Matrix result(rows_, other.cols_, 0.0);
-
-        for (std::size_t r = 0; r < rows_; ++r) {
-            for (std::size_t c = 0; c < other.cols_; ++c) {
-                for (std::size_t k = 0; k < cols_; ++k) {
-                    result.data_[r * other.cols_ + c] +=
-                        data_[r * cols_ + k] *
-                        other.data_[k * other.cols_ + c];
-                }
-            }
-        }
-
-        return result;
-    }
-
-    Vector operator*(const Vector& vec) const { //Vector.cpp class needs to be finished before implementation
-        if (cols_ != vec.size()) {
-            throw std::invalid_argument("Matrix and vector dimension mismatch.");
-        }
-
-        Vector result(rows_);
-        for (std::size_t r = 0; r < rows_; ++r) {
+    Matrix result(rows_, other.columns_);
+    for (std::size_t row = 0; row < rows_; ++row) {
+        for (std::size_t column = 0; column < other.columns_; ++column) {
             double sum = 0.0;
-            for (std::size_t c = 0; c < cols_; ++c) {
-                sum += data_[r * cols_ + c] * vec.at(c);
+            for (std::size_t k = 0; k < columns_; ++k) {
+                sum = checked_result(
+                    sum + values[row * columns_ + k]
+                        * other.values[k * other.columns_ + column]
+                );
             }
-            result.set(r, sum);
+            result.values[row * other.columns_ + column] = sum;
         }
-        return result;
+    }
+    return result;
+}
+
+Vector Matrix::operator*(const Vector& vector) const {
+    if (columns_ != vector.size()) {
+        throw std::invalid_argument("Matrix and vector dimensions must match");
     }
 
-    Matrix operator*(double scalar) const {
-        Matrix result(rows_, cols_, 0.0);
-        for (std::size_t r = 0; r < rows_; ++r) {
-            for (std::size_t c = 0; c < cols_; ++c) {
-                result.data_[r * cols_ + c] = data_[r * cols_ + c] * scalar;
-            }
-        }
-        return result;
-    }
-
-    Matrix transpose() const {
-        Matrix result(cols_, rows_, 0.0);
-        for (std::size_t r = 0; r < rows_; ++r) {
-            for (std::size_t c = 0; c < cols_; ++c) {
-                result.data_[c * rows_ + r] = data_[r * cols_ + c];
-            }
-        }
-        return result;
-    }
-
-    double trace() const {
-        if (rows_ != cols_) {
-            throw std::invalid_argument("Matrix is not square.");
-        }
+    Vector result(rows_);
+    for (std::size_t row = 0; row < rows_; ++row) {
         double sum = 0.0;
-        for (std::size_t i = 0; i < rows_; ++i) {
-            sum += data_[i * cols_ + i];
-
+        for (std::size_t column = 0; column < columns_; ++column) {
+            sum = checked_result(
+                sum + values[row * columns_ + column] * vector.at(column)
+            );
         }
-        return sum;
+        result.set(row, sum);
     }
-};
+    return result;
+}
+
+Matrix Matrix::operator*(double scalar) const {
+    require_finite(scalar);
+    Matrix result(rows_, columns_);
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        result.values[i] = checked_result(values[i] * scalar);
+    }
+    return result;
+}
+
+Matrix Matrix::transpose() const {
+    Matrix result(columns_, rows_);
+    for (std::size_t row = 0; row < rows_; ++row) {
+        for (std::size_t column = 0; column < columns_; ++column) {
+            result.values[column * rows_ + row] =
+                values[row * columns_ + column];
+        }
+    }
+    return result;
+}
+
+} 

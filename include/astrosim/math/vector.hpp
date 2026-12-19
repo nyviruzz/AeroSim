@@ -19,7 +19,11 @@ public:
     Vector operator-(const Vector& other) const;
     Vector operator*(double scalar) const;
     double dot(const Vector& other) const;
+    double norm() const;
     Vector normalized() const;
     Vector cross(const Vector& other) const;
+
+private:
+    std::vector<double> values;
 };
 }

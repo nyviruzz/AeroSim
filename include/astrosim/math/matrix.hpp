@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <vector>
 #include "astrosim/math/vector.hpp"
 
 namespace astrosim::math
@@ -22,5 +23,10 @@ public:
     Vector operator*(const Vector& vector) const;
     Matrix operator*(double scalar) const;
     Matrix transpose() const;
+
+private:
+    std::size_t rows_;
+    std::size_t columns_;
+    std::vector<double> values;
 };
 }

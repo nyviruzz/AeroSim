@@ -21,5 +21,11 @@ public:
     Quaternion operator*(const Quaternion& other) const;
     Vector rotate(const Vector& vector) const;
     bool sameOrientation(const Quaternion& other, double tolerance) const;
+
+private:
+    double w_;
+    double x_;
+    double y_;
+    double z_;
 };
 }
