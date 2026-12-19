@@ -1,5 +1,4 @@
 #include "astrosim/math/matrix.hpp"
-
 #include <cmath>
 #include <limits>
 #include <stdexcept>

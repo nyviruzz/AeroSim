@@ -150,4 +150,4 @@ Vector Vector::cross(const Vector& other) const {
     });
 }
 
-} // namespace astrosim::math
+} 

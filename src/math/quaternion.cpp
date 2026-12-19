@@ -1,5 +1,4 @@
 #include "astrosim/math/quaternion.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -21,7 +20,7 @@ double checked_result(double value) {
     return value;
 }
 
-} // namespace
+} 
 
 Quaternion::Quaternion()
     : w_(1.0), x_(0.0), y_(0.0), z_(0.0) {
@@ -159,4 +158,4 @@ bool Quaternion::sameOrientation(const Quaternion& other, double tolerance) cons
     return std::min(direct, inverse) <= tolerance;
 }
 
-} // namespace astrosim::math
+} 
